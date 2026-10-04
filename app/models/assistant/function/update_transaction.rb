@@ -16,9 +16,9 @@ class Assistant::Function::UpdateTransaction < Assistant::Function
         get_tags, or the current transaction merchant before referencing related ids.
 
         This tool can update the transaction name, date, amount, notes,
-        category, merchant, tags, investment activity label, and whether it is
-        a one-time transaction. It will not edit split child transactions
-        directly.
+        category, merchant, tags, investment activity label, reviewed state,
+        and whether it is a one-time transaction. It will not edit split child
+        transactions directly.
 
         Change `date` or `amount` when a transaction booked on another day or
         at another amount than it was entered with, e.g. a card payment entered
@@ -43,6 +43,9 @@ class Assistant::Function::UpdateTransaction < Assistant::Function
         spending totals. Set `one_time: false` to make it a regular transaction
         again. Transfers and payments between the user's own accounts cannot be
         marked one-time.
+
+        Editing fields does not change the reviewed state; pass reviewed explicitly
+        to mark a transaction reviewed or as needing review.
       INSTRUCTIONS
     end
   end
@@ -101,6 +104,10 @@ class Assistant::Function::UpdateTransaction < Assistant::Function
           type: [ "string", "null" ],
           enum: Transaction::ACTIVITY_LABELS + [ nil ],
           description: "Activity type of a row on an investment or crypto account (the Activity Type field on the transaction page). Use null to clear it. Omit to leave unchanged."
+        },
+        reviewed: {
+          type: "boolean",
+          description: "true to mark the transaction reviewed, false to mark it as needing review. Omit to leave unchanged."
         }
       }
     )
@@ -140,6 +147,10 @@ class Assistant::Function::UpdateTransaction < Assistant::Function
     if params.key?("tag_ids")
       tag_ids = Array(params["tag_ids"]).map(&:to_s).reject(&:blank?)
       return error("invalid_tags", "One or more tag_ids do not belong to the user's family.") unless valid_tag_ids?(tag_ids)
+    end
+
+    if params.key?("reviewed") && ![ true, false ].include?(params["reviewed"])
+      return error("invalid_reviewed", "reviewed must be true or false.")
     end
 
     return error("no_changes", "Provide at least one field to update.") if no_changes?(entry_attrs, params)
@@ -197,6 +208,7 @@ class Assistant::Function::UpdateTransaction < Assistant::Function
       # funds_movement) and refill a blank activity label whatever their locks,
       # unless the entry is user-modified, as the web form marks it.
       entry.mark_user_modified! if kind_changed || label_changed
+      transaction.mark_reviewed!(params["reviewed"]) if params.key?("reviewed")
 
       entry.sync_account_later
     end
@@ -399,7 +411,7 @@ class Assistant::Function::UpdateTransaction < Assistant::Function
     end
 
     def no_changes?(entry_attrs, params)
-      entry_attrs.empty? && !params.key?("tag_ids")
+      entry_attrs.empty? && !params.key?("tag_ids") && !params.key?("reviewed")
     end
 
     def serialize(transaction)
@@ -423,7 +435,8 @@ class Assistant::Function::UpdateTransaction < Assistant::Function
           id: transaction.merchant.id,
           name: transaction.merchant.name
         },
-        tags: transaction.tags.map { |tag| { id: tag.id, name: tag.name } }
+        tags: transaction.tags.map { |tag| { id: tag.id, name: tag.name } },
+        reviewed: transaction.reviewed?
       }
     end
 
