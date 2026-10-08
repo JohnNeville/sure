@@ -191,5 +191,14 @@
     <% else %>
       <div id="manual-accounts"></div>
     <% end %>
+
+    <% if @closed_accounts.any? %>
+      <%# Closed accounts keep their history but are out of the way: collapsed by default. %>
+      <%= render DS::Disclosure.new(title: t(".closed_accounts", count: @closed_accounts.size), open: false) do %>
+        <div class="space-y-2 pt-2">
+          <%= render "accounts/index/account_groups", accounts: @closed_accounts, show_closed: true %>
+        </div>
+      <% end %>
+    <% end %>
   </div>
 <% end %>

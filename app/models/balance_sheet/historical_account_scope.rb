@@ -4,17 +4,15 @@ class BalanceSheet::HistoricalAccountScope
     @user = user
   end
 
-  # The last date each disabled account in `accounts` still counts for: the
-  # day before it was disabled (or before it was last updated, when
-  # disabled_at is unset). One definition for every historical series -- net
-  # worth and the investment statement's -- so a closed account leaves both
-  # charts on the same day.
+  # The last date each disabled or closed account in `accounts` still counts
+  # for (Account#active_until): the day before a disabled account was disabled,
+  # or a closed account's closed_on. One definition for every historical
+  # series -- net worth and the investment statement's -- so a closed account
+  # leaves both charts on the same day.
   def self.active_until_dates(accounts)
     accounts.each_with_object({}) do |account, dates|
-      next unless account.disabled?
-
-      disabled_on = (account.disabled_at || account.updated_at).to_date
-      dates[account.id] = disabled_on - 1.day
+      active_until = account.active_until
+      dates[account.id] = active_until if active_until
     end
   end
 

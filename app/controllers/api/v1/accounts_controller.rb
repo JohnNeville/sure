@@ -128,7 +128,10 @@ class Api::V1::AccountsController < Api::V1::BaseController
     def set_search
       @search = Account::Search.new(
         current_resource_owner.family.accounts.accessible_by(current_resource_owner),
-        filters: { include_disabled: boolean_filter_param(:include_disabled) }
+        filters: {
+          include_disabled: boolean_filter_param(:include_disabled),
+          include_closed: boolean_filter_param(:include_closed)
+        }
       )
     end
 
