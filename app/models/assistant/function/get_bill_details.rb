@@ -30,6 +30,10 @@ class Assistant::Function::GetBillDetails < Assistant::Function
     end
   end
 
+  def strict_mode?
+    false
+  end
+
   def params_schema
     build_schema(
       required: [ "bill_id" ],
