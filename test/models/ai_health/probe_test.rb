@@ -404,7 +404,7 @@ class AiHealth::ProbeTest < ActiveSupport::TestCase
                 body["model"] == "tools-model" &&
                   body.dig("messages", 0, "content") == Ai::Transport::Base::PROBE_TOOL_PROMPT &&
                   tool["name"] == Ai::Transport::Base::PROBE_TOOL_NAME &&
-                  tool["strict"] == true &&
+                  !tool.key?("strict") &&
                   tool["parameters"] == Ai::Transport::Base::PROBE_TOOL_SCHEMA.deep_stringify_keys
               }
               .to_return(
@@ -536,7 +536,7 @@ class AiHealth::ProbeTest < ActiveSupport::TestCase
               .with { |req|
                 tool = JSON.parse(req.body).dig("tools", 0)
 
-                tool["type"] == "function" && tool["name"] == Ai::Transport::Base::PROBE_TOOL_NAME && tool["strict"] == true
+                tool["type"] == "function" && tool["name"] == Ai::Transport::Base::PROBE_TOOL_NAME && tool["strict"] == false
               }
               .to_return(
                 status: 200,
