@@ -262,7 +262,7 @@ en:
         status_unknown: Yahoo Finance status is being checked.
       cardog_settings:
         title: Cardog
-        description: Enter your Cardog API key to estimate a vehicle's market value from live US listings when adding a vehicle. Values are median asking prices for the vehicle's year, make and model and do not account for mileage or condition. The free tier includes 50 credits per month and each lookup costs 6, shared between vehicle lookups and monthly valuation refreshes. On a paid plan, raise the cap with the CARDOG_MAX_REQUESTS_PER_MONTH environment variable.
+        description: Enter your Cardog API key to estimate a vehicle's market value from live US or Canadian dealer listings when adding a vehicle. Values are median asking prices for the vehicle's year, make and model and do not account for mileage or condition. The free tier includes 50 credits per month and each lookup costs 6, shared between vehicle lookups and monthly valuation refreshes. On a paid plan, raise the cap with the CARDOG_MAX_REQUESTS_PER_MONTH environment variable.
         env_configured_message: Successfully configured through the CARDOG_API_KEY environment variable.
         label: API Key
         placeholder: Enter your Cardog API key here

@@ -392,6 +392,9 @@ class VehiclesControllerTest < ActionDispatch::IntegrationTest
   def stub_cardog(response = successful_avm_response)
     provider = mock
     provider.stubs(:fetch_vehicle_valuation).returns(response)
+    provider.stubs(:supported_currencies).returns(%w[USD CAD])
+    provider.stubs(:supports_currency?).returns(false)
+    provider.stubs(:supports_currency?).with(any_of("USD", "CAD")).returns(true)
     Provider::Registry.stubs(:cardog).returns(provider)
     provider
   end
@@ -444,6 +447,43 @@ class VehiclesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "input[name=avm_preview_token]"
+  end
+
+  test "the lookup form offers the provider's markets, the family's currency first" do
+    stub_cardog
+
+    get new_vehicle_path(method: "cardog")
+
+    assert_response :success
+    assert_select "select[name='account[currency]'] option", count: 2
+    assert_select "select[name='account[currency]'] option[selected][value=USD]"
+  end
+
+  test "lookup asks the provider for the chosen market's currency" do
+    provider = stub_cardog
+    provider.expects(:fetch_vehicle_valuation)
+      .with(year: 2021, make: "Honda", model: "Civic", currency: "CAD")
+      .returns(successful_avm_response)
+
+    post vehicles_path, params: {
+      avm_provider: "cardog",
+      account: { name: "Daily Driver", accountable_type: "Vehicle", currency: "CAD", accountable_attributes: avm_vehicle_params }
+    }
+
+    assert_response :success
+  end
+
+  test "lookup refuses a currency the provider has no market for, before spending credits" do
+    provider = stub_cardog
+    provider.expects(:fetch_vehicle_valuation).never
+
+    post vehicles_path, params: {
+      avm_provider: "cardog",
+      account: { name: "Daily Driver", accountable_type: "Vehicle", currency: "EUR", accountable_attributes: avm_vehicle_params }
+    }
+
+    assert_response :unprocessable_entity
+    assert_match "no market priced in EUR", response.body
   end
 
   test "lookup rejects an unconfigured provider" do
@@ -507,7 +547,7 @@ class VehiclesControllerTest < ActionDispatch::IntegrationTest
   test "refresh_valuation fetches a new value and records the refresh" do
     vehicle = link_to_cardog
     provider = stub_refresh_provider
-    provider.expects(:fetch_vehicle_valuation).with(year: 2021, make: "Honda", model: "Accord")
+    provider.expects(:fetch_vehicle_valuation).with(year: 2021, make: "Honda", model: "Accord", currency: "USD")
       .returns(Provider::Response.new(success?: true, data: refresh_valuation_data(21_450), error: nil))
 
     post refresh_valuation_vehicle_path(@account)
@@ -577,7 +617,8 @@ class VehiclesControllerTest < ActionDispatch::IntegrationTest
     def stub_refresh_provider(requests_remaining: true)
       provider = mock
       provider.stubs(:requests_remaining?).returns(requests_remaining)
-      provider.stubs(:valuation_currency).returns("USD")
+      provider.stubs(:supports_currency?).returns(false)
+      provider.stubs(:supports_currency?).with("USD").returns(true)
       Provider::Registry.stubs(:cardog).returns(provider)
       provider
     end

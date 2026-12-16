@@ -13,17 +13,18 @@ class SyncVehicleValuationsJobTest < ActiveSupport::TestCase
     )
   end
 
-  def stub_provider(requests_remaining: true, currency: "USD")
+  def stub_provider(requests_remaining: true, currencies: %w[USD CAD])
     provider = mock
     provider.stubs(:requests_remaining?).returns(requests_remaining)
-    provider.stubs(:valuation_currency).returns(currency)
+    provider.stubs(:supports_currency?).returns(false)
+    provider.stubs(:supports_currency?).with(any_of(*currencies)).returns(true)
     Provider::Registry.stubs(:cardog).returns(provider)
     provider
   end
 
   test "refreshes the valuation of linked vehicles via their provider" do
     provider = stub_provider
-    provider.expects(:fetch_vehicle_valuation).with(year: 2021, make: "Honda", model: "Accord")
+    provider.expects(:fetch_vehicle_valuation).with(year: 2021, make: "Honda", model: "Accord", currency: "USD")
       .returns(Provider::Response.new(success?: true, data: valuation_data, error: nil))
 
     SyncVehicleValuationsJob.new.perform
@@ -51,8 +52,8 @@ class SyncVehicleValuationsJobTest < ActiveSupport::TestCase
     assert_nil @vehicle.reload.avm_last_synced_on
   end
 
-  test "skips accounts whose currency differs from the provider's" do
-    provider = stub_provider(currency: "CAD")
+  test "skips accounts in a currency the provider has no market for" do
+    provider = stub_provider(currencies: %w[CAD])
     provider.expects(:fetch_vehicle_valuation).never
 
     SyncVehicleValuationsJob.new.perform

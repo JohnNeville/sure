@@ -27,14 +27,15 @@ class Vehicle::ValuationRefresh
 
     return result(:budget_spent) unless @provider.requests_remaining?
 
-    # The account was created in the provider's currency, but the user can
-    # change it later. Writing a USD value as another currency would corrupt
-    # the balance.
-    unless @account.currency == @provider.valuation_currency
-      return result(:currency_mismatch, "Skipping refresh: account currency #{@account.currency} does not match provider valuation currency #{@provider.valuation_currency}")
+    # The account currency picks the provider's market. The user can change it
+    # after the vehicle was linked, to one the provider has no market for.
+    unless @provider.supports_currency?(@account.currency)
+      return result(:currency_mismatch, "Skipping refresh: the provider does not value vehicles in #{@account.currency}")
     end
 
-    response = @provider.fetch_vehicle_valuation(year: @vehicle.year, make: @vehicle.make, model: @vehicle.model)
+    response = @provider.fetch_vehicle_valuation(
+      year: @vehicle.year, make: @vehicle.make, model: @vehicle.model, currency: @account.currency
+    )
     return result(:failed, "Valuation refresh failed: #{response.error.message}") unless response.success?
 
     saved = nil

@@ -6,8 +6,9 @@
 class Vehicle::AvmImport
   Error = Class.new(StandardError)
 
-  def initialize(family:, owner:, provider_key:, name:, vehicle_attributes:)
+  def initialize(family:, owner:, provider_key:, name:, vehicle_attributes:, currency: nil)
     @family = family
+    @currency = currency.to_s.upcase.presence
     @owner = owner
     @provider_key = provider_key.to_s
     @name = name
@@ -22,10 +23,16 @@ class Vehicle::AvmImport
     provider = Provider::Registry.for_concept(:vehicle_valuations).get_provider(provider_key)
     raise Error.new(I18n.t("providers.vehicle_valuation.not_configured")) if provider.nil?
 
+    lookup_currency = currency || family.currency
+    unless provider.supports_currency?(lookup_currency)
+      raise Error.new(I18n.t("providers.vehicle_valuation.unsupported_currency", currency: lookup_currency))
+    end
+
     response = provider.fetch_vehicle_valuation(
       year: vehicle_attributes[:year].to_i,
       make: vehicle_attributes[:make],
-      model: vehicle_attributes[:model]
+      model: vehicle_attributes[:model],
+      currency: lookup_currency
     )
     raise Error.new(response.error.message) unless response.success?
 
@@ -66,7 +73,7 @@ class Vehicle::AvmImport
   end
 
   private
-    attr_reader :family, :owner, :provider_key, :name, :vehicle_attributes
+    attr_reader :family, :owner, :provider_key, :name, :vehicle_attributes, :currency
 
     # The form marks these required, but a forged or JS-less submission can
     # bypass that — validate locally before spending credits on a lookup that

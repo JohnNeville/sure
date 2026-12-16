@@ -48,7 +48,13 @@
           </div>
         <% end %>
 
-        <p class="text-sm text-secondary"><%= t("vehicles.new.avm_us_only", provider: provider_name) %></p>
+        <% if @avm_currencies.present? %>
+          <%= form.select :currency,
+                          @avm_currencies.map { |currency| [t("vehicles.new.avm_markets.#{currency}", default: currency), currency] },
+                          { label: t("vehicles.new.avm_market"), selected: account.currency.presence_in(@avm_currencies) || @avm_default_currency } %>
+        <% end %>
+
+        <p class="text-sm text-secondary"><%= t("vehicles.new.avm_listing_note", provider: provider_name) %></p>
       </div>
 
       <div class="flex justify-end mt-4">

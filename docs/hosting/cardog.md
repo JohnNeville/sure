@@ -1,13 +1,24 @@
 # Setting Up Cardog (Vehicle Valuations)
 
-[Cardog](https://cardog.app) provides market data on vehicles listed for sale in the US. Sure can use it to estimate what a vehicle is worth when you add it, and to refresh that estimate every month.
+[Cardog](https://cardog.app) provides market data on vehicles listed for sale in the US and Canada. Sure can use it to estimate what a vehicle is worth when you add it, and to refresh that estimate every month.
 
 > [!NOTE]
-> The estimate is the **median asking price** of live listings for the vehicle's year, make and model. It does not account for mileage, trim or condition, so treat it as a market reference rather than an appraisal. Cardog covers the US market and prices in USD.
+> The estimate is the **median asking price** of live dealer listings for the vehicle's year, make and model. It does not account for mileage, trim or condition, so treat it as a market reference rather than an appraisal.
+
+## Markets
+
+Cardog prices each market from its own listings, in its own currency, and never converts between them:
+
+| Account currency | Market | Listings |
+|---|---|---|
+| USD | US | US dealer listings, used cars only |
+| CAD | CA | Canadian dealer listings |
+
+The vehicle account's currency picks the market. Vehicles in any other currency can't be valued by Cardog.
 
 ## What is sent to Cardog
 
-Only the vehicle's **year, make and model**. Sure never sends your name, VIN, account details or anything else about you. The vehicle's mileage is stored in Sure but is not sent.
+Only the vehicle's **year, make and model**, and the market (US or CA). Sure never sends your name, VIN, account details or anything else about you. The vehicle's mileage is stored in Sure but is not sent.
 
 ## 1. Create a Cardog API key
 
@@ -32,7 +43,7 @@ When the environment variable is set, the settings field is disabled and shows t
 ## 3. Add a vehicle
 
 1. Add an account and choose **Vehicle**, then **Add via Cardog**.
-2. Enter a name, year, make and model (mileage is optional).
+2. Enter a name, year, make and model (mileage is optional), and choose the market. It defaults to your family's currency when that is USD or CAD.
 3. Review the estimate Sure found. Nothing is created until you confirm.
 
 The vehicle's balance starts at the estimate, and the vehicle is refreshed monthly from then on. Vehicles you add manually are never changed by Cardog.
@@ -57,7 +68,7 @@ On the 1st of each month, Sure refreshes every vehicle added through Cardog, sta
 
 - the account is not active, or it was already refreshed today
 - its year, make or model is missing
-- its currency is not USD
+- its account currency is not USD or CAD
 - there are fewer than 6 credits left this month
 
 Anything skipped is simply tried again the next month, and failures are recorded in the debug log.

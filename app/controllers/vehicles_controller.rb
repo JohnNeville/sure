@@ -11,6 +11,7 @@ class VehiclesController < ApplicationController
   def new
     super
     @avm_providers = configured_avm_providers
+    set_avm_currencies(params[:method])
   end
 
   def create
@@ -50,6 +51,7 @@ class VehiclesController < ApplicationController
     def create_via_avm_provider
       @avm_providers = configured_avm_providers
       provider_key = params[:avm_provider].to_s
+      set_avm_currencies(provider_key)
 
       unless @avm_providers.map(&:to_s).include?(provider_key)
         redirect_to new_vehicle_path, alert: t("providers.vehicle_valuation.not_configured") and return
@@ -87,7 +89,8 @@ class VehiclesController < ApplicationController
           owner: Current.user,
           provider_key: provider_key,
           name: params.dig(:account, :name),
-          vehicle_attributes: avm_vehicle_params.to_h.symbolize_keys
+          vehicle_attributes: avm_vehicle_params.to_h.symbolize_keys,
+          currency: params.dig(:account, :currency)
         )
 
         @avm_preview = importer.lookup
@@ -110,8 +113,20 @@ class VehiclesController < ApplicationController
       @avm_provider_key = provider_key
       @error_message = error.message
       @avm_vehicle = Vehicle.new(params.dig(:account, :accountable_attributes)&.permit(:make, :model, :year, :mileage_value, :mileage_unit)&.to_h || {})
-      @account = Current.family.accounts.build(name: params.dig(:account, :name), accountable: @avm_vehicle)
+      @account = Current.family.accounts.build(name: params.dig(:account, :name), currency: params.dig(:account, :currency), accountable: @avm_vehicle)
       render :new, status: :unprocessable_entity
+    end
+
+    # The markets the provider can value a vehicle in, by currency, offered in
+    # the lookup form. The family's currency is preselected when it is one.
+    def set_avm_currencies(provider_key)
+      return unless provider_key.present? && configured_avm_providers.map(&:to_s).include?(provider_key.to_s)
+
+      provider = Provider::Registry.for_concept(:vehicle_valuations).get_provider(provider_key)
+      @avm_currencies = provider&.supported_currencies || []
+      @avm_default_currency = @avm_currencies.include?(Current.family.currency) ? Current.family.currency : @avm_currencies.first
+    rescue Provider::Registry::Error
+      @avm_currencies = []
     end
 
     def avm_vehicle_params

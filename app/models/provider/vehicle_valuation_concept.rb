@@ -14,15 +14,18 @@ module Provider::VehicleValuationConcept
 
   VehicleValuation = Data.define(:valuation, :currency, :year, :make, :model)
 
-  def fetch_vehicle_valuation(year:, make:, model:)
+  def fetch_vehicle_valuation(year:, make:, model:, currency:)
     raise NotImplementedError, "Subclasses must implement #fetch_vehicle_valuation"
   end
 
-  # Currency of the valuations this provider returns. Checked by
-  # SyncVehicleValuationsJob against the account currency before credits are
-  # spent.
-  def valuation_currency
-    "USD"
+  # Currencies the provider can value a vehicle in.
+  def supported_currencies
+    raise NotImplementedError, "Subclasses must implement #supported_currencies"
+  end
+
+  # Checked against the account currency before credits are spent.
+  def supports_currency?(currency)
+    supported_currencies.include?(currency.to_s.upcase)
   end
 
   # Whether the budget still covers one more full lookup.
