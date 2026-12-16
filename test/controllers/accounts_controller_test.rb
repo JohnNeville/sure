@@ -165,15 +165,19 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     get account_url(@account, q: { reviewed: [ "reviewed" ] })
 
     assert_response :success
-    assert_select "input#q_reviewed_reviewed[checked]"
     assert_match reviewed.name, response.body
     assert_no_match unreviewed.name, response.body
 
+    get activity_filters_account_url(@account, q: { reviewed: [ "reviewed" ] }), headers: { "Turbo-Frame" => "account-activity-filter-menu" }
+    assert_select "input#q_reviewed_reviewed[checked]"
+
     get account_url(@account, q: { reviewed: [ "unreviewed" ] })
 
-    assert_select "input#q_reviewed_unreviewed[checked]"
     assert_match unreviewed.name, response.body
     assert_no_match reviewed.name, response.body
+
+    get activity_filters_account_url(@account, q: { reviewed: [ "unreviewed" ] }), headers: { "Turbo-Frame" => "account-activity-filter-menu" }
+    assert_select "input#q_reviewed_unreviewed[checked]"
   end
 
   test "show treats both review states checked as no review filter" do
