@@ -127,6 +127,8 @@ en:
     action_executors:
       append_transaction_notes: Add line to transaction notes
       set_transaction_notes: Set transaction notes
+      mark_transaction_reviewed:
+        label: Mark as reviewed
     actions:
       to_label: to
       value_placeholder: Enter a value
@@ -187,9 +189,6 @@ en:
         pending: Pending
         success: Success
         failed: Failed
-    action_executors:
-      mark_transaction_reviewed:
-        label: Mark as reviewed
     clear_ai_cache:
       button: Reset AI cache
       confirm_title: Reset AI cache?
