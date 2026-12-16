@@ -10,6 +10,10 @@ class Assistant::Function::UnsplitTransactionTest < ActiveSupport::TestCase
     @function = Assistant::Function::UnsplitTransaction.new(@user)
   end
 
+  test "is not declared strict, like the other assistant tools" do
+    assert_equal false, @function.to_definition[:strict]
+  end
+
   test "removes the parts and restores the original" do
     child_ids = @children.map(&:id)
     child_transaction_ids = @children.map(&:entryable_id)

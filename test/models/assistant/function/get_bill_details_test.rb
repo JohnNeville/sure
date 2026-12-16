@@ -7,6 +7,10 @@ class Assistant::Function::GetBillDetailsTest < ActiveSupport::TestCase
     @family.recurring_transactions.destroy_all
   end
 
+  test "is not declared strict, like the other assistant tools" do
+    assert_equal false, Assistant::Function::GetBillDetails.new(@user).to_definition[:strict]
+  end
+
   test "analytics come from confirmed payments on settled occurrences, never estimates" do
     series = create_series(name: "CITY WATER", amount: 200)
     paid = series.recurring_occurrences.order(:due_on).first
