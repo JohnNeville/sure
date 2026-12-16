@@ -5360,7 +5360,8 @@ paths:
       - name: include_closed
         in: query
         required: false
-        description: Include closed accounts in the response. Defaults to false.
+        description: 'Include closed accounts in the response: true or false (also
+          1 or 0, any case). Defaults to false; any other value returns 422.'
         schema:
           type: boolean
       responses:
@@ -5402,7 +5403,8 @@ paths:
       - name: include_closed
         in: query
         required: false
-        description: Allow retrieving a closed account. Defaults to false.
+        description: 'Allow retrieving a closed account: true or false (also 1 or
+          0, any case). Defaults to false; any other value returns 422.'
         schema:
           type: boolean
       responses:
