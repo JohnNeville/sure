@@ -127,6 +127,8 @@ en:
     action_executors:
       append_transaction_notes: Add line to transaction notes
       set_transaction_notes: Set transaction notes
+      mark_transaction_reviewed:
+        label: Mark as reviewed
     actions:
       to_label: to
       value_placeholder: Enter a value
@@ -196,6 +198,11 @@ en:
     condition_filters:
       transaction_additional_detail:
         label: Additional details (key=value)
+      transaction_review_status:
+        label: Review status
+        reviewed: Reviewed
+        unreviewed: Not reviewed
+        equal_to: Equal to
       transaction_type:
         income: Income
         expense: Expense

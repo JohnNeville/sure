@@ -190,6 +190,9 @@ RSpec.describe 'API V1 Transactions', type: :request do
                 description: 'Filters on the entry excluded flag only. false lists entries not flagged excluded; true lists only flagged ones, ' \
                              'split parents included. Without budget_id, omit to list both. With budget_id, reporting rules already exclude flagged entries.',
                 schema: { type: :boolean }
+      parameter name: :reviewed, in: :query, required: false,
+                description: 'Filter by review state: true for reviewed transactions, false for transactions that still need review',
+                schema: { type: :boolean }
 
       response '200', 'transactions listed' do
         schema '$ref' => '#/components/schemas/TransactionCollection'
@@ -201,6 +204,14 @@ RSpec.describe 'API V1 Transactions', type: :request do
         schema '$ref' => '#/components/schemas/TransactionCollection'
 
         let(:account_id) { account.id }
+
+        run_test!
+      end
+
+      response '200', 'transactions filtered by review state' do
+        schema '$ref' => '#/components/schemas/TransactionCollection'
+
+        let(:reviewed) { false }
 
         run_test!
       end
@@ -263,6 +274,7 @@ RSpec.describe 'API V1 Transactions', type: :request do
               external_id: { type: :string, description: 'Optional external idempotency key scoped to account and source' },
               source: { type: :string, description: 'Optional source namespace for external_id. Requires external_id and defaults to api when external_id is provided' },
               user_modified: user_modified_schema,
+              reviewed: { type: :boolean, description: 'Set the review state. Omit to leave a new transaction unreviewed' },
               tag_ids: { type: :array, items: { type: :string, format: :uuid }, description: 'Array of tag IDs' }
             },
             required: %w[account_id date amount name]
@@ -450,7 +462,8 @@ RSpec.describe 'API V1 Transactions', type: :request do
                 items: { type: :string, format: :uuid },
                 description: 'Array of tag IDs to assign. Omit to preserve existing tags; use [] to clear all tags.'
               },
-              user_modified: user_modified_schema
+              user_modified: user_modified_schema,
+              reviewed: { type: :boolean, description: 'Set the review state. Omit to leave it unchanged' }
             }
           }
         }

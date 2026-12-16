@@ -8,6 +8,8 @@ class Api::V1::TransactionsController < Api::V1::BaseController
   INVALID_NATURE_MESSAGE = "nature must be one of: #{NATURES.join(", ")}".freeze
   # The index `type` filter, as Transaction::Search natures.
   TYPE_FILTER_NATURES = { "income" => "inflow", "expense" => "outflow" }.freeze
+  # The index `reviewed` filter, as Transaction::Search review states.
+  REVIEWED_FILTER_STATES = { true => [ "reviewed" ], false => [ "unreviewed" ] }.freeze
 
   # Ensure proper scope authorization for read vs write access
   before_action :ensure_read_scope, only: [ :index, :show ]
@@ -18,6 +20,7 @@ class Api::V1::TransactionsController < Api::V1::BaseController
   before_action :ensure_write_permission, only: [ :update, :destroy ]
   # Outside the write actions' catch-all rescues for the same reason.
   before_action :set_user_modified, only: [ :create, :update ]
+  before_action :set_reviewed, only: [ :create, :update ]
 
   def index
     transactions_query = @search.transactions_scope.includes(
@@ -108,6 +111,7 @@ class Api::V1::TransactionsController < Api::V1::BaseController
       @entry.lock_saved_attributes!
       @entry.transaction.lock_attr!(:tag_ids) if @entry.transaction.tags.any?
       @entry.mark_user_modified! if @user_modified
+      @entry.transaction.mark_reviewed!(@reviewed) unless @reviewed.nil?
       @entry.sync_account_later
       @entry.apply_immediate_rules_later
 
@@ -179,6 +183,7 @@ class Api::V1::TransactionsController < Api::V1::BaseController
         @entry.sync_account_later if sync_needed
         @entry.lock_saved_attributes!
         @entry.mark_user_modified! if @user_modified
+        @entry.transaction.mark_reviewed!(@reviewed) unless @reviewed.nil?
 
         @transaction = @entry.transaction
         updated = true
@@ -255,7 +260,8 @@ class Api::V1::TransactionsController < Api::V1::BaseController
     # included), so they cannot widen what an annotate-tier member changes.
     def annotate_only_update?
       transaction_params.except(
-        *AccountShare::ANNOTATE_ENTRY_ATTRIBUTES, *AccountShare::ANNOTATE_TRANSACTION_ATTRIBUTES
+        *AccountShare::ANNOTATE_ENTRY_ATTRIBUTES, *AccountShare::ANNOTATE_TRANSACTION_ATTRIBUTES,
+        :reviewed # annotate tiers may mark rows reviewed, as in the web app
       ).empty?
     end
 
@@ -287,6 +293,7 @@ class Api::V1::TransactionsController < Api::V1::BaseController
           nature: TYPE_FILTER_NATURES[enum_filter_param(:type, TYPE_FILTER_NATURES.keys, ignore_case: true)],
           search: string_filter_param(:search),
           excluded: boolean_filter_param(:excluded),
+          reviewed: REVIEWED_FILTER_STATES[boolean_filter_param(:reviewed)],
           active_accounts_only: false
         },
         accessible_account_ids:,
@@ -314,7 +321,7 @@ class Api::V1::TransactionsController < Api::V1::BaseController
     def transaction_params
       params.require(:transaction).permit(
         :date, :amount, :name, :description, :notes, :currency,
-        :category_id, :merchant_id, :nature, :user_modified, tag_ids: []
+        :category_id, :merchant_id, :nature, :user_modified, :reviewed, tag_ids: []
       )
     end
 
@@ -326,6 +333,13 @@ class Api::V1::TransactionsController < Api::V1::BaseController
     # the category/name the client already set.
     def set_user_modified
       @user_modified = boolean_filter_param(:user_modified, within: :transaction)
+    end
+
+    # `reviewed` is opt-in, like `user_modified`: leaving it out never changes
+    # a transaction's review state, so API writes (a client importing or
+    # editing transactions) don't silently mark them reviewed.
+    def set_reviewed
+      @reviewed = boolean_filter_param(:reviewed, within: :transaction)
     end
 
     def account_id_param
