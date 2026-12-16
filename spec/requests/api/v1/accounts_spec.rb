@@ -90,6 +90,8 @@ RSpec.describe 'API V1 Accounts', type: :request do
       parameter name: :per_page, in: :query, type: :integer, required: false, description: API_PER_PAGE_DESCRIPTION
       parameter name: :include_disabled, in: :query, type: :boolean, required: false,
                 description: 'Include disabled accounts in the response: true or false (also 1 or 0, any case). Defaults to false; any other value returns 422.'
+      parameter name: :include_closed, in: :query, type: :boolean, required: false,
+                description: 'Include closed accounts in the response: true or false (also 1 or 0, any case). Defaults to false; any other value returns 422.'
 
       response '200', 'accounts listed' do
         schema '$ref' => '#/components/schemas/AccountCollection'
@@ -126,6 +128,8 @@ RSpec.describe 'API V1 Accounts', type: :request do
       produces 'application/json'
       parameter name: :include_disabled, in: :query, type: :boolean, required: false,
                 description: 'Allow retrieving a disabled account: true or false (also 1 or 0, any case). Defaults to false; any other value returns 422.'
+      parameter name: :include_closed, in: :query, type: :boolean, required: false,
+                description: 'Allow retrieving a closed account: true or false (also 1 or 0, any case). Defaults to false; any other value returns 422.'
 
       let(:id) { checking_account.id }
 

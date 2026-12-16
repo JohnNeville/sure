@@ -6,7 +6,7 @@ class AccountsController < ApplicationController
   # layout: skip layout-only setup and never start an auto-sync from them.
   skip_before_action :sync_family, :set_default_chat, :restore_active_tabs, :detect_os, only: :sparkline
   before_action :set_account, only: %i[show activity_filters sparkline sync set_default remove_default clear_filter]
-  before_action :set_manageable_account, only: %i[logo_options toggle_active toggle_exclude_from_reports reconcile_all destroy unlink confirm_unlink select_provider]
+  before_action :set_manageable_account, only: %i[logo_options toggle_active confirm_close close reopen toggle_exclude_from_reports reconcile_all destroy unlink confirm_unlink select_provider]
   before_action :ensure_linked_account, only: %i[confirm_unlink unlink]
   include Periodable
 
@@ -21,14 +21,21 @@ class AccountsController < ApplicationController
     @accessible_account_ids = Current.user.accessible_accounts.pluck(:id)
     @manual_accounts = family.accounts
           .listable_manual
+          .where.not(status: "closed")
           .where(id: @accessible_account_ids)
           .with_attached_logo
           .includes(:accountable, :account_providers, :plaid_account, :simplefin_account)
           .order(:name)
     @financekit_accounts = Current.family.accounts
-      .where(id: @accessible_account_ids).where.not(status: :pending_deletion)
+      .where(id: @accessible_account_ids).where.not(status: [ :pending_deletion, :closed ])
       .joins(:account_providers).where(account_providers: { provider_type: "FinancekitAccountLineage" })
       .distinct.with_attached_logo.includes(:accountable, account_providers: :provider).order(:name)
+    # Closed accounts, manual or linked, are listed apart so they stay out of the way.
+    @closed_accounts = family.accounts
+          .where(status: "closed", id: @accessible_account_ids)
+          .with_attached_logo
+          .includes(:accountable, :account_providers, :plaid_account, :simplefin_account)
+          .order(:name)
     INDEX_CONNECTIONS.each do |connection|
       items = connection[:lists][:accounts_index].call(family.public_send(connection[:association]))
       instance_variable_set(:"@#{connection[:key]}_items", visible_provider_items(items))
@@ -264,6 +271,35 @@ class AccountsController < ApplicationController
       @account.enable!
     end
     redirect_to accounts_path
+  end
+
+  def confirm_close
+    @closed_on = Date.current
+  end
+
+  # Closes the account as of a date: its history stays, nothing newer may be added
+  # and it stops syncing.
+  def close
+    closed_on = Date.iso8601(params[:closed_on].to_s)
+    if closed_on > Date.current
+      return redirect_to accounts_path, alert: t("accounts.close.future_date")
+    end
+
+    @account.close_on!(closed_on)
+    redirect_to accounts_path, notice: t("accounts.close.success", name: @account.name, date: l(closed_on, format: :long))
+  rescue Date::Error
+    redirect_to accounts_path, alert: t("accounts.close.invalid_date")
+  rescue ActiveRecord::RecordInvalid => e
+    redirect_to accounts_path, alert: e.record.errors.full_messages.to_sentence
+  rescue AASM::InvalidTransition
+    redirect_to accounts_path, alert: t("accounts.close.cannot_close")
+  end
+
+  def reopen
+    @account.reopen_account!
+    redirect_to accounts_path, notice: t("accounts.reopen.success", name: @account.name)
+  rescue AASM::InvalidTransition
+    redirect_to accounts_path, alert: t("accounts.reopen.cannot_reopen")
   end
 
   # Toggles the exclude_from_reports flag on the account and redirects to the
@@ -528,7 +564,7 @@ class AccountsController < ApplicationController
     # True when the index has nothing to list: no manual or Apple Wallet accounts
     # and no provider connections the viewer may see.
     def accounts_index_empty?
-      @manual_accounts.empty? && @financekit_accounts.empty? &&
+      @manual_accounts.empty? && @closed_accounts.empty? && @financekit_accounts.empty? &&
         INDEX_CONNECTIONS.all? { |connection| instance_variable_get(:"@#{connection[:key]}_items").empty? }
     end
 

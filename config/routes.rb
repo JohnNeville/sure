@@ -766,6 +766,9 @@ Rails.application.routes.draw do
       get :sparkline
       get :activity_filters
       patch :toggle_active
+      get :confirm_close
+      patch :close
+      patch :reopen
       patch :toggle_exclude_from_reports
       patch :reconcile_all
       patch :set_default
