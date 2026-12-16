@@ -3,7 +3,7 @@ class Provider::Registry
 
   Error = Class.new(StandardError)
 
-  CONCEPTS = %i[exchange_rates securities llm property_valuations]
+  CONCEPTS = %i[exchange_rates securities llm property_valuations vehicle_valuations]
 
   validates :concept, inclusion: { in: CONCEPTS }
 
@@ -186,6 +186,14 @@ class Provider::Registry
 
         Provider::Terrascoutx.new(api_key)
       end
+
+      def cardog
+        api_key = ENV["CARDOG_API_KEY"].presence || Setting.cardog_api_key # pipelock:ignore
+
+        return nil unless api_key.present?
+
+        Provider::Cardog.new(api_key)
+      end
   end
 
   def initialize(concept)
@@ -223,6 +231,8 @@ class Provider::Registry
         %i[openai anthropic]
       when :property_valuations
         %i[rentcast realie chimnie terrascoutx]
+      when :vehicle_valuations
+        %i[cardog]
       else
         %i[plaid_us plaid_eu github openai anthropic]
       end
